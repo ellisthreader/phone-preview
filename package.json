@@ -5,7 +5,7 @@
   "private": false,
   "main": "electron-main.js",
   "scripts": {
-    "start": "./start-phone-preview.sh http://localhost:8081",
+    "start": "./start-phone-preview.sh",
     "preview": "./start-phone-preview.sh",
     "check": "node --check electron-main.js"
   },

@@ -4,11 +4,14 @@ Phone Preview is a lightweight Electron developer tool for testing a mobile web 
 
 It was built for the common workflow where a mobile app is running in the browser during development, but full-width desktop browser testing does not show the real mobile feel. Phone Preview opens a transparent desktop window, draws a device frame, and loads your app into a clipped phone-sized viewport.
 
+![Phone Preview connection screen](docs/screenshots/phone-preview-connect.png)
+
 ![Phone Preview showing a mobile app in an iPhone frame](docs/screenshots/phone-preview-vibyra.png)
 
 ## What It Does
 
 - Opens any local or remote mobile web URL inside a phone or tablet frame.
+- Provides an in-app connection screen, so users can paste a URL or choose common dev-server presets.
 - Keeps the app clipped to the device screen so modals, fixed nav bars, and overlays stay inside the phone.
 - Provides calibrated device presets for iPhone, Pixel, Galaxy, foldable, and iPad layouts.
 - Shows app console output in a small built-in console strip.
@@ -25,7 +28,7 @@ For example, an Expo or React Native Web app might be running at:
 http://localhost:8081
 ```
 
-Phone Preview simply loads that URL inside Electron:
+Phone Preview can load that URL from the connection screen. You can also pass the URL from the terminal:
 
 ```bash
 ./start-phone-preview.sh http://localhost:8081
@@ -34,11 +37,10 @@ Phone Preview simply loads that URL inside Electron:
 The flow is:
 
 1. You start your mobile web app server.
-2. Phone Preview receives the app URL.
-3. Electron opens a transparent window.
-4. The phone frame is drawn in the Electron shell.
-5. The app URL is loaded into a DOM `<webview>` clipped to the selected device screen.
-6. Console messages from the app are forwarded to the top console strip.
+2. You open Phone Preview.
+3. You paste the app URL or choose a preset like Expo, Vite, Next, or localhost.
+4. Electron opens the app in a DOM `<webview>` clipped to the selected device screen.
+5. Console messages from the app are forwarded to the top console strip.
 
 Because the app is inside a real clipped webview, viewport-level UI such as modals and fixed navigation is contained by the phone screen rather than escaping into the desktop window.
 
@@ -55,22 +57,32 @@ npm install
 Start your mobile web app first. Then run:
 
 ```bash
+npm start
+```
+
+The connection screen opens inside the phone. Paste your app URL or choose one of the quick presets.
+
+You can also pass the URL directly:
+
+```bash
 npm run preview -- http://localhost:8081
 ```
 
-Or use the shell launcher directly:
+Or use the shell launcher:
 
 ```bash
 ./start-phone-preview.sh http://localhost:8081
 ```
 
-If no URL is provided, the launcher defaults to:
+If no URL is provided, the UI defaults the input to:
 
 ```bash
 http://localhost:8081
 ```
 
 ## Common URLs
+
+The connection screen includes quick buttons for the most common local dev ports.
 
 ```bash
 # Expo web / Metro
@@ -84,6 +96,9 @@ http://localhost:8081
 
 # Vite / React
 ./start-phone-preview.sh http://localhost:5173
+
+# Next.js / Create React App
+./start-phone-preview.sh http://localhost:3000
 ```
 
 ## Device Presets

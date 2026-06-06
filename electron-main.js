@@ -109,12 +109,24 @@ function buildShellHtml() {
     #logPanel[hidden] { display: none; }
     .warn { color: #ffd98a; }
     .error { color: #ff9a9a; }
+    #connectOverlay { -webkit-app-region: no-drag; align-content: center; background: rgba(4,5,10,.78); display: grid; gap: 12px; inset: 0; justify-items: center; padding: 26px; position: absolute; text-align: center; z-index: 20; }
+    #connectOverlay[hidden] { display: none; }
+    #connectOverlay h1 { font-size: 22px; line-height: 1.1; margin: 0; }
+    #connectOverlay p { color: rgba(255,255,255,.72); font-size: 12px; font-weight: 700; line-height: 1.4; margin: 0; max-width: 310px; }
+    #connectForm { display: grid; gap: 9px; width: min(100%, 320px); }
+    #urlInput { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); border-radius: 8px; color: #fff; font: inherit; font-size: 13px; font-weight: 800; min-height: 42px; outline: none; padding: 0 12px; width: 100%; }
+    #urlInput:focus { border-color: rgba(143,104,255,.9); }
+    #connectActions { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+    #connectActions button, .quickUrl { min-height: 38px; }
+    #quickUrls { display: grid; gap: 7px; grid-template-columns: 1fr 1fr; width: min(100%, 320px); }
+    .quickUrl { font-size: 11px; }
+    #connectStatus { color: rgba(255,255,255,.66); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 800; min-height: 14px; max-width: 320px; overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
   <main id="shell">
     <div id="top"><div id="bar"><label for="deviceSelect">Device</label><select id="deviceSelect"></select><button id="consoleToggle" type="button">Console</button><button id="clearLogs" type="button">Clear</button></div><div id="consoleStrip"><span>Console ready</span></div></div>
-    <section id="stage"><div id="phone"><div class="side left"></div><div class="side rightTop"></div><div class="side rightBottom"></div><div id="screenMask"><webview id="appView" allowpopups></webview><div id="island"></div><div id="logPanel" hidden></div></div></div></section>
+    <section id="stage"><div id="phone"><div class="side left"></div><div class="side rightTop"></div><div class="side rightBottom"></div><div id="screenMask"><webview id="appView" allowpopups></webview><div id="island"></div><div id="logPanel" hidden></div><div id="connectOverlay"><h1>Connect your app</h1><p>Start your dev server, then load its local or remote URL into the phone.</p><form id="connectForm"><input id="urlInput" autocomplete="off" spellcheck="false" placeholder="http://localhost:8081" /><div id="connectActions"><button id="loadUrl" type="submit">Load app</button><button id="reloadUrl" type="button">Reload</button></div></form><div id="quickUrls"><button class="quickUrl" data-url="http://localhost:8081">Expo 8081</button><button class="quickUrl" data-url="http://localhost:8082">Expo 8082</button><button class="quickUrl" data-url="http://localhost:5173">Vite 5173</button><button class="quickUrl" data-url="http://localhost:3000">Next 3000</button><button class="quickUrl" data-url="http://localhost:19006">Expo 19006</button><button class="quickUrl" data-url="http://127.0.0.1:8081">127.0.0.1</button></div><div id="connectStatus">Waiting for an app URL.</div></div></div></div></section>
   </main>
   <script>
     const devices = ${serializedDevices};
@@ -123,6 +135,11 @@ function buildShellHtml() {
     const appView = document.getElementById("appView");
     const island = document.getElementById("island");
     const logPanel = document.getElementById("logPanel");
+    const connectOverlay = document.getElementById("connectOverlay");
+    const connectForm = document.getElementById("connectForm");
+    const urlInput = document.getElementById("urlInput");
+    const reloadUrl = document.getElementById("reloadUrl");
+    const connectStatus = document.getElementById("connectStatus");
     const consoleToggle = document.getElementById("consoleToggle");
     const clearLogs = document.getElementById("clearLogs");
     const consoleStrip = document.querySelector("#consoleStrip span");
@@ -149,6 +166,29 @@ function buildShellHtml() {
       logs.push({ type: type || "log", message: String(message || "").slice(0, 1000) });
       renderLogs();
     }
+    function normalizeUrl(value) {
+      const trimmed = String(value || "").trim();
+      if (!trimmed) return "";
+      return /^https?:\\/\\//i.test(trimmed) ? trimmed : "http://" + trimmed;
+    }
+    function setStatus(message, type) {
+      connectStatus.textContent = message;
+      connectStatus.className = type || "";
+    }
+    function loadApp(value) {
+      const nextUrl = normalizeUrl(value);
+      if (!nextUrl) {
+        connectOverlay.hidden = false;
+        setStatus("Enter a URL to load your app.", "warn");
+        return;
+      }
+      urlInput.value = nextUrl;
+      localStorage.setItem("phone-preview-url", nextUrl);
+      connectOverlay.hidden = true;
+      setStatus("Loading " + nextUrl, "log");
+      pushLog("log", "Loading " + nextUrl);
+      appView.src = nextUrl;
+    }
     function applyDevice(id) {
       const device = devices[id] || devices["iphone-16-pro-max"];
       document.documentElement.style.setProperty("--device-width", device.width + "px");
@@ -170,6 +210,20 @@ function buildShellHtml() {
       consoleToggle.dataset.active = String(!logPanel.hidden);
     });
     clearLogs.addEventListener("click", () => { logs.length = 0; renderLogs(); });
+    connectForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      loadApp(urlInput.value);
+    });
+    reloadUrl.addEventListener("click", () => {
+      if (typeof appView.reload === "function" && appView.getURL && appView.getURL()) appView.reload();
+      else loadApp(urlInput.value);
+    });
+    document.querySelectorAll(".quickUrl").forEach((button) => {
+      button.addEventListener("click", () => {
+        urlInput.value = button.dataset.url;
+        loadApp(button.dataset.url);
+      });
+    });
     select.addEventListener("change", () => applyDevice(select.value));
     appView.addEventListener("console-message", (event) => {
       const type = event.level >= 3 ? "error" : event.level >= 2 ? "warn" : "log";
@@ -177,16 +231,23 @@ function buildShellHtml() {
       console.log("[app:" + type + "] " + event.message);
     });
     appView.addEventListener("did-fail-load", (event) => {
-      if (event.errorCode !== -3) pushLog("error", (event.errorDescription || "Load failed") + " (" + event.errorCode + ")");
+      if (event.errorCode !== -3) {
+        const message = (event.errorDescription || "Load failed") + " (" + event.errorCode + ")";
+        connectOverlay.hidden = false;
+        setStatus(message, "error");
+        pushLog("error", message);
+      }
     });
-    appView.addEventListener("did-start-loading", () => pushLog("log", "Loading " + appUrl));
+    appView.addEventListener("did-start-loading", () => pushLog("log", "Loading " + (appView.getURL() || urlInput.value)));
     appView.addEventListener("did-finish-load", () => {
+      connectOverlay.hidden = true;
       pushLog("log", "Loaded " + appView.getURL());
       applyDevice(select.value);
     });
     appView.addEventListener("dom-ready", () => pushLog("log", "DOM ready " + appView.getURL()));
     applyDevice(localStorage.getItem("phone-preview-device") || "iphone-16-pro-max");
-    appView.src = appUrl;
+    urlInput.value = localStorage.getItem("phone-preview-url") || appUrl;
+    if (appUrl && appUrl !== "http://localhost:8081") loadApp(appUrl);
   </script>
 </body>
 </html>`;
