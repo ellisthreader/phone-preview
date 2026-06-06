@@ -1,0 +1,25 @@
+{
+  "name": "phone-preview",
+  "version": "1.0.0",
+  "description": "Transparent Electron device frame for testing mobile web apps against realistic phone and tablet viewports.",
+  "private": false,
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "./start-phone-preview.sh http://localhost:8081",
+    "preview": "./start-phone-preview.sh",
+    "check": "node --check electron-main.js"
+  },
+  "keywords": [
+    "electron",
+    "mobile-preview",
+    "responsive-design",
+    "expo",
+    "react-native-web",
+    "developer-tool"
+  ],
+  "author": "Ellis Threader",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^41.7.0"
+  }
+}
