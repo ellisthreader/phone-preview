@@ -119,6 +119,7 @@ The presets use full-screen CSS viewport dimensions plus DPR metadata. They are 
 The top strip shows recent console output from the app running inside the phone.
 
 - `Console` opens a transparent log panel over the phone screen.
+- `Refresh` reloads the app webview without changing the selected device.
 - `Clear` resets the log list.
 - Warnings and errors are highlighted.
 

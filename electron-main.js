@@ -125,7 +125,7 @@ function buildShellHtml() {
 </head>
 <body>
   <main id="shell">
-    <div id="top"><div id="bar"><label for="deviceSelect">Device</label><select id="deviceSelect"></select><button id="consoleToggle" type="button">Console</button><button id="clearLogs" type="button">Clear</button></div><div id="consoleStrip"><span>Console ready</span></div></div>
+    <div id="top"><div id="bar"><label for="deviceSelect">Device</label><select id="deviceSelect"></select><button id="consoleToggle" type="button">Console</button><button id="refreshApp" type="button" title="Refresh app">Refresh</button><button id="clearLogs" type="button">Clear</button></div><div id="consoleStrip"><span>Console ready</span></div></div>
     <section id="stage"><div id="phone"><div class="side left"></div><div class="side rightTop"></div><div class="side rightBottom"></div><div id="screenMask"><webview id="appView" allowpopups></webview><div id="island"></div><div id="logPanel" hidden></div><div id="connectOverlay"><h1>Connect your app</h1><p>Start your dev server, then load its local or remote URL into the phone.</p><form id="connectForm"><input id="urlInput" autocomplete="off" spellcheck="false" placeholder="http://localhost:8081" /><div id="connectActions"><button id="loadUrl" type="submit">Load app</button><button id="reloadUrl" type="button">Reload</button></div></form><div id="quickUrls"><button class="quickUrl" data-url="http://localhost:8081">Expo 8081</button><button class="quickUrl" data-url="http://localhost:8082">Expo 8082</button><button class="quickUrl" data-url="http://localhost:5173">Vite 5173</button><button class="quickUrl" data-url="http://localhost:3000">Next 3000</button><button class="quickUrl" data-url="http://localhost:19006">Expo 19006</button><button class="quickUrl" data-url="http://127.0.0.1:8081">127.0.0.1</button></div><div id="connectStatus">Waiting for an app URL.</div></div></div></div></section>
   </main>
   <script>
@@ -141,6 +141,7 @@ function buildShellHtml() {
     const reloadUrl = document.getElementById("reloadUrl");
     const connectStatus = document.getElementById("connectStatus");
     const consoleToggle = document.getElementById("consoleToggle");
+    const refreshApp = document.getElementById("refreshApp");
     const clearLogs = document.getElementById("clearLogs");
     const consoleStrip = document.querySelector("#consoleStrip span");
     const logs = [];
@@ -210,6 +211,14 @@ function buildShellHtml() {
       consoleToggle.dataset.active = String(!logPanel.hidden);
     });
     clearLogs.addEventListener("click", () => { logs.length = 0; renderLogs(); });
+    refreshApp.addEventListener("click", () => {
+      if (typeof appView.reloadIgnoringCache === "function" && appView.getURL && appView.getURL()) {
+        pushLog("log", "Refreshing " + appView.getURL());
+        appView.reloadIgnoringCache();
+      } else {
+        loadApp(urlInput.value);
+      }
+    });
     connectForm.addEventListener("submit", (event) => {
       event.preventDefault();
       loadApp(urlInput.value);
